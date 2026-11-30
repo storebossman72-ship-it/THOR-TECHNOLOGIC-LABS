@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -64,13 +68,15 @@ data class DemoRow(val title: String, val detail: String, val value: String)
 data class Section(
     val id: String,
     val title: String,
+    val short: String,
+    val tag: String,
     val subtitle: String,
     val rows: List<DemoRow>
 )
 
 private val sections: List<Section> = listOf(
     Section(
-        "ventas", "Ventas", "Ingresos por ventas",
+        "ventas", "Ventas", "Ventas", "VE", "Ingresos por ventas",
         listOf(
             DemoRow("Venta de ejemplo A", "Cliente demo 1", "$ 1,200"),
             DemoRow("Venta de ejemplo B", "Cliente demo 2", "$ 860"),
@@ -78,7 +84,7 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "gastos", "Gastos", "Egresos del negocio",
+        "gastos", "Gastos", "Gastos", "GA", "Egresos del negocio",
         listOf(
             DemoRow("Gasto de ejemplo: servicios", "Mensual", "$ 320"),
             DemoRow("Gasto de ejemplo: publicidad", "Mensual", "$ 500"),
@@ -86,7 +92,7 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "ganancias", "Ganancias", "Ventas menos gastos",
+        "ganancias", "Ganancias", "Ganancias", "GN", "Ventas menos gastos",
         listOf(
             DemoRow("Ventas (demo)", "Periodo de ejemplo", "$ 12,450"),
             DemoRow("Gastos (demo)", "Periodo de ejemplo", "$ 7,320"),
@@ -94,7 +100,7 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "pedidos", "Pedidos", "Seguimiento de pedidos",
+        "pedidos", "Pedidos", "Pedidos", "PE", "Seguimiento de pedidos",
         listOf(
             DemoRow("Pedido demo #001", "Pendiente", "$ 300"),
             DemoRow("Pedido demo #002", "En proceso", "$ 150"),
@@ -102,7 +108,7 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "inventario", "Inventario", "Existencias",
+        "inventario", "Inventario", "Inventario", "IN", "Existencias",
         listOf(
             DemoRow("Producto demo A", "Stock de ejemplo", "25 uds"),
             DemoRow("Producto demo B", "Stock de ejemplo", "4 uds"),
@@ -110,7 +116,7 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "clientes", "Clientes", "Cartera de clientes",
+        "clientes", "Clientes", "Clientes", "CL", "Cartera de clientes",
         listOf(
             DemoRow("Cliente demo 1", "Registro de ejemplo", "Activo"),
             DemoRow("Cliente demo 2", "Registro de ejemplo", "Activo"),
@@ -118,53 +124,53 @@ private val sections: List<Section> = listOf(
         )
     ),
     Section(
-        "empleados", "Empleados", "Equipo de trabajo",
+        "empleados", "Empleados", "Empleados", "EM", "Equipo de trabajo",
         listOf(
             DemoRow("Empleado demo 1", "Rol de ejemplo", "Activo"),
             DemoRow("Empleado demo 2", "Rol de ejemplo", "Activo")
         )
     ),
     Section(
-        "agentes", "Agentes de IA", "Agentes especializados",
+        "agentes", "Agentes de IA", "Agentes IA", "IA", "Agentes especializados",
         listOf(
-            DemoRow("Agente administrador", "Sin conexion a un modelo de IA", "No conectado"),
-            DemoRow("Agente de ventas", "Sin conexion a un modelo de IA", "No conectado"),
-            DemoRow("Agente financiero", "Sin conexion a un modelo de IA", "No conectado"),
-            DemoRow("Agente de marketing", "Sin conexion a un modelo de IA", "No conectado")
+            DemoRow("Agente administrador", "Sin conexión a un modelo de IA", "No conectado"),
+            DemoRow("Agente de ventas", "Sin conexión a un modelo de IA", "No conectado"),
+            DemoRow("Agente financiero", "Sin conexión a un modelo de IA", "No conectado"),
+            DemoRow("Agente de marketing", "Sin conexión a un modelo de IA", "No conectado")
         )
     ),
     Section(
-        "automatizaciones", "Automatizaciones", "Flujos automaticos",
+        "automatizaciones", "Automatizaciones", "Automatiz.", "AU", "Flujos automáticos",
         listOf(
             DemoRow("Recordatorio de cobro", "Plantilla de ejemplo", "No activa"),
             DemoRow("Aviso de stock bajo", "Plantilla de ejemplo", "No activa")
         )
     ),
     Section(
-        "alertas", "Notificaciones y alertas", "Avisos importantes",
+        "alertas", "Notificaciones y alertas", "Alertas", "AL", "Avisos importantes",
         listOf(
             DemoRow("Alerta demo: stock bajo", "Ejemplo", "Aviso"),
             DemoRow("Alerta demo: pedido pendiente", "Ejemplo", "Aviso")
         )
     ),
     Section(
-        "actividad", "Actividad reciente", "Ultimos movimientos",
+        "actividad", "Actividad reciente", "Actividad", "AC", "Últimos movimientos",
         listOf(
             DemoRow("Actividad demo: venta registrada", "Ejemplo", "Hoy"),
             DemoRow("Actividad demo: cliente agregado", "Ejemplo", "Ayer")
         )
     ),
     Section(
-        "configuracion", "Configuracion", "Ajustes de la plataforma",
+        "configuracion", "Configuración", "Ajustes", "AJ", "Ajustes de la plataforma",
         listOf(
-            DemoRow("Version de la app", "THOR TECHNOLOGIC LABS", "1.0"),
-            DemoRow("Servidor / backend", "Aun no existe", "No conectado"),
-            DemoRow("Cuenta y empresa", "Aun no existe", "Pendiente")
+            DemoRow("Versión de la app", "THOR TECHNOLOGIC LABS", "1.0"),
+            DemoRow("Servidor / backend", "Aún no existe", "No conectado"),
+            DemoRow("Cuenta y empresa", "Aún no existe", "Pendiente")
         )
     )
 )
 
-// ---------- Navegacion ----------
+// ---------- Navegación ----------
 
 private const val ROUTE_WELCOME = "welcome"
 private const val ROUTE_DASHBOARD = "dashboard"
@@ -235,19 +241,14 @@ fun WelcomeScreen(onStart: () -> Unit) {
 }
 
 @Composable
-fun DemoBanner() {
+fun DemoBanner(text: String, compact: Boolean = false) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(ThorWarn.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-            .padding(12.dp)
+            .padding(if (compact) 8.dp else 12.dp)
     ) {
-        Text(
-            "DATOS DEMOSTRATIVOS: la informacion mostrada es de ejemplo. " +
-                "Aun no hay backend ni integraciones conectadas.",
-            color = ThorWarn,
-            fontSize = 12.sp
-        )
+        Text(text, color = ThorWarn, fontSize = if (compact) 11.sp else 12.sp)
     }
 }
 
@@ -256,92 +257,226 @@ fun KpiCard(label: String, value: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = ThorCard),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Text(label, color = ThorMuted, fontSize = 12.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(value, color = ThorCyan, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = ThorCyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("demo", color = ThorWarn, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
-fun DashboardScreen(navController: NavHostController) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text("THOR", color = ThorSilver, fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text("Resumen empresarial", color = ThorBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            DemoBanner()
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                KpiCard("Ventas", "$ 12,450", Modifier.weight(1f))
-                KpiCard("Gastos", "$ 7,320", Modifier.weight(1f))
-                KpiCard("Ganancias", "$ 5,130", Modifier.weight(1f))
-            }
-        }
-        item {
-            Text(
-                "Modulos",
-                color = ThorSilver,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-        items(sections) { section ->
-            SectionCard(section = section, onClick = {
-                navController.navigate("section/${section.id}")
-            })
-        }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
-    }
-}
-
-@Composable
-fun SectionCard(section: Section, onClick: () -> Unit) {
+fun ModuleButton(section: Section, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
+            .aspectRatio(1f)
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = ThorCard),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .background(ThorBlue.copy(alpha = 0.25f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    section.title.take(1),
+                    section.tag,
                     color = ThorCyan,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 14.sp
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(section.title, color = Color.White, fontWeight = FontWeight.SemiBold)
-                Text(section.subtitle, color = ThorMuted, fontSize = 12.sp)
-            }
-            Text(">", color = ThorMuted, fontSize = 18.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                section.short,
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
         }
+    }
+}
+
+private val demoMonths = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul")
+private val demoSales = listOf(4, 6, 5, 8, 12, 7, 9)
+
+@Composable
+fun SalesChartCard() {
+    val maxValue = demoSales.max().toFloat()
+    val peakIndex = demoSales.indexOf(demoSales.max())
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text("Ventas por mes", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("Gráfica de ejemplo (demo)", color = ThorWarn, fontSize = 11.sp)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                demoSales.forEachIndexed { index, value ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height((value / maxValue * 110f).dp)
+                                .background(
+                                    if (index == peakIndex) ThorCyan else ThorBlue.copy(alpha = 0.55f),
+                                    RoundedCornerShape(
+                                        topStart = 6.dp,
+                                        topEnd = 6.dp,
+                                        bottomStart = 0.dp,
+                                        bottomEnd = 0.dp
+                                    )
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(demoMonths[index], color = ThorMuted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StatusCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text("Estado de la plataforma", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(10.dp))
+            StatusRow("Aplicación Android", "Activa", ThorCyan)
+            StatusRow("Servidor / backend", "No conectado", ThorWarn)
+            StatusRow("Agentes de IA", "No conectados", ThorWarn)
+            StatusRow("Datos de negocio", "Demo", ThorWarn)
+        }
+    }
+}
+
+@Composable
+fun StatusRow(label: String, value: String, valueColor: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = ThorMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun RecentActivityCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text("Actividad reciente", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("Ejemplos (demo)", color = ThorWarn, fontSize = 11.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            StatusRow("Venta registrada (ejemplo)", "Hoy", ThorSilver)
+            StatusRow("Cliente agregado (ejemplo)", "Ayer", ThorSilver)
+            StatusRow("Pedido entregado (ejemplo)", "Ayer", ThorSilver)
+        }
+    }
+}
+
+@Composable
+fun DashboardScreen(navController: NavHostController) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column {
+            Text("THOR", color = ThorSilver, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text(
+                "Resumen empresarial",
+                color = ThorBlue,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        DemoBanner(
+            text = "DATOS DEMOSTRATIVOS: información de ejemplo. " +
+                "Aún no hay backend ni integraciones conectadas.",
+            compact = true
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            KpiCard("Ventas", "$ 12,450", Modifier.weight(1f))
+            KpiCard("Gastos", "$ 7,320", Modifier.weight(1f))
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            KpiCard("Ganancias", "$ 5,130", Modifier.weight(1f))
+            KpiCard("Pedidos", "18", Modifier.weight(1f))
+        }
+        SalesChartCard()
+        Text(
+            "Módulos",
+            color = ThorSilver,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        sections.chunked(3).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowItems.forEach { section ->
+                    ModuleButton(
+                        section = section,
+                        onClick = { navController.navigate("section/${section.id}") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                repeat(3 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+        StatusCard()
+        RecentActivityCard()
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -358,7 +493,10 @@ fun SectionScreen(section: Section, onBack: () -> Unit) {
         Text(section.title, color = ThorSilver, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text(section.subtitle, color = ThorMuted, fontSize = 13.sp)
         Spacer(modifier = Modifier.height(10.dp))
-        DemoBanner()
+        DemoBanner(
+            text = "DATOS DEMOSTRATIVOS: la información mostrada es de ejemplo. " +
+                "Aún no hay backend ni integraciones conectadas."
+        )
         Spacer(modifier = Modifier.height(10.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(section.rows) { row ->
