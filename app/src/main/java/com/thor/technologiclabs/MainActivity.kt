@@ -1,5 +1,6 @@
 package com.thor.technologiclabs
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,9 +33,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +52,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,17 +67,36 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val ThorBackground = Color(0xFF080D18)
-private val ThorCard = Color(0xFF111A2E)
-private val ThorBlue = Color(0xFF168BFF)
-private val ThorCyan = Color(0xFF22D3EE)
-private val ThorSilver = Color(0xFFE4EAF2)
-private val ThorMuted = Color(0xFF8A97AD)
-private val ThorWarn = Color(0xFFFFB020)
+// =====================================================================
+// CONFIGURACIÓN REMOTA
+// La app lee config/thor-config.json desde GitHub. Si no hay conexión,
+// usa la última copia guardada; si no existe, usa la integrada abajo.
+// Solo se leen textos, números y colores. Nunca se ejecuta código remoto.
+// =====================================================================
 
-// ---------- Datos DEMOSTRATIVOS (no son reales) ----------
+private const val CONFIG_URL =
+    "https://raw.githubusercontent.com/storebossman72-ship-it/THOR-TECHNOLOGIC-LABS/main/config/thor-config.json"
 
+data class ThorColors(
+    val background: Color,
+    val card: Color,
+    val primary: Color,
+    val accent: Color,
+    val text: Color,
+    val muted: Color,
+    val warn: Color
+)
+
+data class Kpi(val label: String, val value: String, val demo: Boolean)
 data class DemoRow(val title: String, val detail: String, val value: String)
+data class ActivityItem(val title: String, val time: String)
+
+data class ChartData(
+    val title: String,
+    val demo: Boolean,
+    val labels: List<String>,
+    val values: List<Int>
+)
 
 data class Section(
     val id: String,
@@ -71,104 +104,511 @@ data class Section(
     val short: String,
     val tag: String,
     val subtitle: String,
+    val enabled: Boolean,
     val rows: List<DemoRow>
 )
 
-private val sections: List<Section> = listOf(
-    Section(
-        "ventas", "Ventas", "Ventas", "VE", "Ingresos por ventas",
-        listOf(
-            DemoRow("Venta de ejemplo A", "Cliente demo 1", "$ 1,200"),
-            DemoRow("Venta de ejemplo B", "Cliente demo 2", "$ 860"),
-            DemoRow("Venta de ejemplo C", "Cliente demo 3", "$ 450")
-        )
-    ),
-    Section(
-        "gastos", "Gastos", "Gastos", "GA", "Egresos del negocio",
-        listOf(
-            DemoRow("Gasto de ejemplo: servicios", "Mensual", "$ 320"),
-            DemoRow("Gasto de ejemplo: publicidad", "Mensual", "$ 500"),
-            DemoRow("Gasto de ejemplo: materiales", "Semanal", "$ 210")
-        )
-    ),
-    Section(
-        "ganancias", "Ganancias", "Ganancias", "GN", "Ventas menos gastos",
-        listOf(
-            DemoRow("Ventas (demo)", "Periodo de ejemplo", "$ 12,450"),
-            DemoRow("Gastos (demo)", "Periodo de ejemplo", "$ 7,320"),
-            DemoRow("Ganancia (demo)", "Ventas - Gastos", "$ 5,130")
-        )
-    ),
-    Section(
-        "pedidos", "Pedidos", "Pedidos", "PE", "Seguimiento de pedidos",
-        listOf(
-            DemoRow("Pedido demo #001", "Pendiente", "$ 300"),
-            DemoRow("Pedido demo #002", "En proceso", "$ 150"),
-            DemoRow("Pedido demo #003", "Entregado", "$ 90")
-        )
-    ),
-    Section(
-        "inventario", "Inventario", "Inventario", "IN", "Existencias",
-        listOf(
-            DemoRow("Producto demo A", "Stock de ejemplo", "25 uds"),
-            DemoRow("Producto demo B", "Stock de ejemplo", "4 uds"),
-            DemoRow("Producto demo C", "Stock de ejemplo", "0 uds")
-        )
-    ),
-    Section(
-        "clientes", "Clientes", "Clientes", "CL", "Cartera de clientes",
-        listOf(
-            DemoRow("Cliente demo 1", "Registro de ejemplo", "Activo"),
-            DemoRow("Cliente demo 2", "Registro de ejemplo", "Activo"),
-            DemoRow("Cliente demo 3", "Registro de ejemplo", "Inactivo")
-        )
-    ),
-    Section(
-        "empleados", "Empleados", "Empleados", "EM", "Equipo de trabajo",
-        listOf(
-            DemoRow("Empleado demo 1", "Rol de ejemplo", "Activo"),
-            DemoRow("Empleado demo 2", "Rol de ejemplo", "Activo")
-        )
-    ),
-    Section(
-        "agentes", "Agentes de IA", "Agentes IA", "IA", "Agentes especializados",
-        listOf(
-            DemoRow("Agente administrador", "Sin conexión a un modelo de IA", "No conectado"),
-            DemoRow("Agente de ventas", "Sin conexión a un modelo de IA", "No conectado"),
-            DemoRow("Agente financiero", "Sin conexión a un modelo de IA", "No conectado"),
-            DemoRow("Agente de marketing", "Sin conexión a un modelo de IA", "No conectado")
-        )
-    ),
-    Section(
-        "automatizaciones", "Automatizaciones", "Automatiz.", "AU", "Flujos automáticos",
-        listOf(
-            DemoRow("Recordatorio de cobro", "Plantilla de ejemplo", "No activa"),
-            DemoRow("Aviso de stock bajo", "Plantilla de ejemplo", "No activa")
-        )
-    ),
-    Section(
-        "alertas", "Notificaciones y alertas", "Alertas", "AL", "Avisos importantes",
-        listOf(
-            DemoRow("Alerta demo: stock bajo", "Ejemplo", "Aviso"),
-            DemoRow("Alerta demo: pedido pendiente", "Ejemplo", "Aviso")
-        )
-    ),
-    Section(
-        "actividad", "Actividad reciente", "Actividad", "AC", "Últimos movimientos",
-        listOf(
-            DemoRow("Actividad demo: venta registrada", "Ejemplo", "Hoy"),
-            DemoRow("Actividad demo: cliente agregado", "Ejemplo", "Ayer")
-        )
-    ),
-    Section(
-        "configuracion", "Configuración", "Ajustes", "AJ", "Ajustes de la plataforma",
-        listOf(
-            DemoRow("Versión de la app", "THOR TECHNOLOGIC LABS", "1.0"),
-            DemoRow("Servidor / backend", "Aún no existe", "No conectado"),
-            DemoRow("Cuenta y empresa", "Aún no existe", "Pendiente")
-        )
-    )
+data class ThorConfig(
+    val version: Int,
+    val banner: String,
+    val colors: ThorColors,
+    val kpis: List<Kpi>,
+    val chart: ChartData,
+    val modules: List<Section>,
+    val activity: List<ActivityItem>
 )
+
+private val DefaultColors = ThorColors(
+    background = Color(0xFF080D18),
+    card = Color(0xFF111A2E),
+    primary = Color(0xFF168BFF),
+    accent = Color(0xFF22D3EE),
+    text = Color(0xFFE4EAF2),
+    muted = Color(0xFF8A97AD),
+    warn = Color(0xFFFFB020)
+)
+
+private val LocalThor = compositionLocalOf { DefaultColors }
+
+private fun colorOf(json: JSONObject?, key: String, fallback: Color): Color {
+    val hex = json?.optString(key, "") ?: ""
+    if (hex.isEmpty()) return fallback
+    return try {
+        Color(android.graphics.Color.parseColor(hex))
+    } catch (e: IllegalArgumentException) {
+        fallback
+    }
+}
+
+fun parseConfig(text: String): ThorConfig? {
+    return try {
+        val root = JSONObject(text)
+
+        val theme = root.optJSONObject("theme")
+        val colors = ThorColors(
+            background = colorOf(theme, "background", DefaultColors.background),
+            card = colorOf(theme, "card", DefaultColors.card),
+            primary = colorOf(theme, "primary", DefaultColors.primary),
+            accent = colorOf(theme, "accent", DefaultColors.accent),
+            text = colorOf(theme, "text", DefaultColors.text),
+            muted = colorOf(theme, "muted", DefaultColors.muted),
+            warn = colorOf(theme, "warn", DefaultColors.warn)
+        )
+
+        val kpis = mutableListOf<Kpi>()
+        val kpiArr = root.optJSONArray("kpis")
+        if (kpiArr != null) {
+            for (i in 0 until kpiArr.length()) {
+                val k = kpiArr.getJSONObject(i)
+                kpis.add(Kpi(k.optString("label"), k.optString("value"), k.optBoolean("demo", true)))
+            }
+        }
+
+        val chartObj = root.optJSONObject("chart")
+        val labels = mutableListOf<String>()
+        val values = mutableListOf<Int>()
+        if (chartObj != null) {
+            val la = chartObj.optJSONArray("labels")
+            val va = chartObj.optJSONArray("values")
+            if (la != null) for (i in 0 until la.length()) labels.add(la.optString(i))
+            if (va != null) for (i in 0 until va.length()) values.add(va.optInt(i))
+        }
+        val chart = ChartData(
+            title = chartObj?.optString("title", "") ?: "",
+            demo = chartObj?.optBoolean("demo", true) ?: true,
+            labels = labels,
+            values = values
+        )
+
+        val modules = mutableListOf<Section>()
+        val modArr = root.optJSONArray("modules")
+        if (modArr != null) {
+            for (i in 0 until modArr.length()) {
+                val m = modArr.getJSONObject(i)
+                val rows = mutableListOf<DemoRow>()
+                val rowArr = m.optJSONArray("rows")
+                if (rowArr != null) {
+                    for (j in 0 until rowArr.length()) {
+                        val r = rowArr.getJSONObject(j)
+                        rows.add(DemoRow(r.optString("title"), r.optString("detail"), r.optString("value")))
+                    }
+                }
+                val title = m.optString("title")
+                modules.add(
+                    Section(
+                        id = m.optString("id", "mod$i"),
+                        title = title,
+                        short = m.optString("short", title),
+                        tag = m.optString("tag", title.take(2).uppercase()),
+                        subtitle = m.optString("subtitle", ""),
+                        enabled = m.optBoolean("enabled", true),
+                        rows = rows
+                    )
+                )
+            }
+        }
+        if (modules.isEmpty()) return null
+
+        val activity = mutableListOf<ActivityItem>()
+        val actArr = root.optJSONArray("activity")
+        if (actArr != null) {
+            for (i in 0 until actArr.length()) {
+                val a = actArr.getJSONObject(i)
+                activity.add(ActivityItem(a.optString("title"), a.optString("time")))
+            }
+        }
+
+        ThorConfig(
+            version = root.optInt("version", 1),
+            banner = root.optString("banner", ""),
+            colors = colors,
+            kpis = kpis,
+            chart = chart,
+            modules = modules,
+            activity = activity
+        )
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private suspend fun fetchRemoteConfig(): String? = withContext(Dispatchers.IO) {
+    try {
+        val conn = URL(CONFIG_URL).openConnection() as HttpURLConnection
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
+        conn.useCaches = false
+        if (conn.responseCode == 200) {
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } else {
+            null
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
+
+// Copia integrada (misma que config/thor-config.json). Se usa si no hay red ni caché.
+private const val DEFAULT_CONFIG_JSON = """
+{
+  "version": 1,
+  "banner": "DATOS DEMOSTRATIVOS: información de ejemplo. Aún no hay backend ni integraciones conectadas.",
+  "theme": {
+    "background": "#080D18",
+    "card": "#111A2E",
+    "primary": "#168BFF",
+    "accent": "#22D3EE",
+    "text": "#E4EAF2",
+    "muted": "#8A97AD",
+    "warn": "#FFB020"
+  },
+  "kpis": [
+    {
+      "label": "Ventas",
+      "value": "$ 12,450",
+      "demo": true
+    },
+    {
+      "label": "Gastos",
+      "value": "$ 7,320",
+      "demo": true
+    },
+    {
+      "label": "Ganancias",
+      "value": "$ 5,130",
+      "demo": true
+    },
+    {
+      "label": "Pedidos",
+      "value": "18",
+      "demo": true
+    }
+  ],
+  "chart": {
+    "title": "Ventas por mes",
+    "demo": true,
+    "labels": [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul"
+    ],
+    "values": [
+      4,
+      6,
+      5,
+      8,
+      12,
+      7,
+      9
+    ]
+  },
+  "modules": [
+    {
+      "id": "ventas",
+      "title": "Ventas",
+      "short": "Ventas",
+      "tag": "VE",
+      "subtitle": "Ingresos por ventas",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Venta de ejemplo A",
+          "detail": "Cliente demo 1",
+          "value": "$ 1,200"
+        },
+        {
+          "title": "Venta de ejemplo B",
+          "detail": "Cliente demo 2",
+          "value": "$ 860"
+        },
+        {
+          "title": "Venta de ejemplo C",
+          "detail": "Cliente demo 3",
+          "value": "$ 450"
+        }
+      ]
+    },
+    {
+      "id": "gastos",
+      "title": "Gastos",
+      "short": "Gastos",
+      "tag": "GA",
+      "subtitle": "Egresos del negocio",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Gasto de ejemplo: servicios",
+          "detail": "Mensual",
+          "value": "$ 320"
+        },
+        {
+          "title": "Gasto de ejemplo: publicidad",
+          "detail": "Mensual",
+          "value": "$ 500"
+        },
+        {
+          "title": "Gasto de ejemplo: materiales",
+          "detail": "Semanal",
+          "value": "$ 210"
+        }
+      ]
+    },
+    {
+      "id": "ganancias",
+      "title": "Ganancias",
+      "short": "Ganancias",
+      "tag": "GN",
+      "subtitle": "Ventas menos gastos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Ventas (demo)",
+          "detail": "Periodo de ejemplo",
+          "value": "$ 12,450"
+        },
+        {
+          "title": "Gastos (demo)",
+          "detail": "Periodo de ejemplo",
+          "value": "$ 7,320"
+        },
+        {
+          "title": "Ganancia (demo)",
+          "detail": "Ventas - Gastos",
+          "value": "$ 5,130"
+        }
+      ]
+    },
+    {
+      "id": "pedidos",
+      "title": "Pedidos",
+      "short": "Pedidos",
+      "tag": "PE",
+      "subtitle": "Seguimiento de pedidos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Pedido demo #001",
+          "detail": "Pendiente",
+          "value": "$ 300"
+        },
+        {
+          "title": "Pedido demo #002",
+          "detail": "En proceso",
+          "value": "$ 150"
+        },
+        {
+          "title": "Pedido demo #003",
+          "detail": "Entregado",
+          "value": "$ 90"
+        }
+      ]
+    },
+    {
+      "id": "inventario",
+      "title": "Inventario",
+      "short": "Inventario",
+      "tag": "IN",
+      "subtitle": "Existencias",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Producto demo A",
+          "detail": "Stock de ejemplo",
+          "value": "25 uds"
+        },
+        {
+          "title": "Producto demo B",
+          "detail": "Stock de ejemplo",
+          "value": "4 uds"
+        },
+        {
+          "title": "Producto demo C",
+          "detail": "Stock de ejemplo",
+          "value": "0 uds"
+        }
+      ]
+    },
+    {
+      "id": "clientes",
+      "title": "Clientes",
+      "short": "Clientes",
+      "tag": "CL",
+      "subtitle": "Cartera de clientes",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Cliente demo 1",
+          "detail": "Registro de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Cliente demo 2",
+          "detail": "Registro de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Cliente demo 3",
+          "detail": "Registro de ejemplo",
+          "value": "Inactivo"
+        }
+      ]
+    },
+    {
+      "id": "empleados",
+      "title": "Empleados",
+      "short": "Empleados",
+      "tag": "EM",
+      "subtitle": "Equipo de trabajo",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Empleado demo 1",
+          "detail": "Rol de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Empleado demo 2",
+          "detail": "Rol de ejemplo",
+          "value": "Activo"
+        }
+      ]
+    },
+    {
+      "id": "agentes",
+      "title": "Agentes de IA",
+      "short": "Agentes IA",
+      "tag": "IA",
+      "subtitle": "Agentes especializados",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Agente administrador",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente de ventas",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente financiero",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente de marketing",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        }
+      ]
+    },
+    {
+      "id": "automatizaciones",
+      "title": "Automatizaciones",
+      "short": "Automatiz.",
+      "tag": "AU",
+      "subtitle": "Flujos automáticos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Recordatorio de cobro",
+          "detail": "Plantilla de ejemplo",
+          "value": "No activa"
+        },
+        {
+          "title": "Aviso de stock bajo",
+          "detail": "Plantilla de ejemplo",
+          "value": "No activa"
+        }
+      ]
+    },
+    {
+      "id": "alertas",
+      "title": "Notificaciones y alertas",
+      "short": "Alertas",
+      "tag": "AL",
+      "subtitle": "Avisos importantes",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Alerta demo: stock bajo",
+          "detail": "Ejemplo",
+          "value": "Aviso"
+        },
+        {
+          "title": "Alerta demo: pedido pendiente",
+          "detail": "Ejemplo",
+          "value": "Aviso"
+        }
+      ]
+    },
+    {
+      "id": "actividad",
+      "title": "Actividad reciente",
+      "short": "Actividad",
+      "tag": "AC",
+      "subtitle": "Últimos movimientos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Actividad demo: venta registrada",
+          "detail": "Ejemplo",
+          "value": "Hoy"
+        },
+        {
+          "title": "Actividad demo: cliente agregado",
+          "detail": "Ejemplo",
+          "value": "Ayer"
+        }
+      ]
+    },
+    {
+      "id": "configuracion",
+      "title": "Configuración",
+      "short": "Ajustes",
+      "tag": "AJ",
+      "subtitle": "Ajustes de la plataforma",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Versión de la app",
+          "detail": "THOR TECHNOLOGIC LABS",
+          "value": "1.0"
+        },
+        {
+          "title": "Servidor / backend",
+          "detail": "Aún no existe",
+          "value": "No conectado"
+        },
+        {
+          "title": "Cuenta y empresa",
+          "detail": "Aún no existe",
+          "value": "Pendiente"
+        }
+      ]
+    }
+  ],
+  "activity": [
+    {
+      "title": "Venta registrada (ejemplo)",
+      "time": "Hoy"
+    },
+    {
+      "title": "Cliente agregado (ejemplo)",
+      "time": "Ayer"
+    },
+    {
+      "title": "Pedido entregado (ejemplo)",
+      "time": "Ayer"
+    }
+  ]
+}
+"""
 
 // ---------- Navegación ----------
 
@@ -178,26 +618,68 @@ private const val ROUTE_SECTION = "section/{id}"
 
 @Composable
 fun ThorTechnologyApp() {
-    MaterialTheme {
-        val navController = rememberNavController()
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(ThorBackground)
-                .systemBarsPadding()
-        ) {
-            NavHost(navController = navController, startDestination = ROUTE_WELCOME) {
-                composable(ROUTE_WELCOME) {
-                    WelcomeScreen(onStart = { navController.navigate(ROUTE_DASHBOARD) })
-                }
-                composable(ROUTE_DASHBOARD) {
-                    DashboardScreen(navController)
-                }
-                composable(ROUTE_SECTION) { entry ->
-                    val id = entry.arguments?.getString("id")
-                    val section = sections.firstOrNull { it.id == id }
-                    if (section != null) {
-                        SectionScreen(section = section, onBack = { navController.popBackStack() })
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("thor_cache", Context.MODE_PRIVATE) }
+    val defaultConfig = remember { parseConfig(DEFAULT_CONFIG_JSON)!! }
+    val cachedConfig = remember { prefs.getString("config", null)?.let { parseConfig(it) } }
+
+    var config by remember { mutableStateOf(cachedConfig ?: defaultConfig) }
+    var source by remember {
+        mutableStateOf(if (cachedConfig != null) "Copia guardada" else "Integrada en la app")
+    }
+    var lastCheck by remember { mutableStateOf("Consultando...") }
+    var refreshKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(refreshKey) {
+        lastCheck = "Consultando..."
+        val text = fetchRemoteConfig()
+        if (text == null) {
+            lastCheck = "Sin conexión o archivo no encontrado"
+        } else {
+            val parsed = parseConfig(text)
+            if (parsed == null) {
+                lastCheck = "Archivo con formato inválido"
+            } else {
+                config = parsed
+                source = "Remota (GitHub)"
+                lastCheck = "Actualizada correctamente"
+                prefs.edit().putString("config", text).apply()
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalThor provides config.colors) {
+        MaterialTheme {
+            val navController = rememberNavController()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(config.colors.background)
+                    .systemBarsPadding()
+            ) {
+                NavHost(navController = navController, startDestination = ROUTE_WELCOME) {
+                    composable(ROUTE_WELCOME) {
+                        WelcomeScreen(onStart = { navController.navigate(ROUTE_DASHBOARD) })
+                    }
+                    composable(ROUTE_DASHBOARD) {
+                        DashboardScreen(
+                            navController = navController,
+                            config = config,
+                            source = source,
+                            lastCheck = lastCheck,
+                            onRefresh = { refreshKey += 1 }
+                        )
+                    }
+                    composable(ROUTE_SECTION) { entry ->
+                        val id = entry.arguments?.getString("id")
+                        val section = config.modules.firstOrNull { it.id == id }
+                        if (section != null) {
+                            SectionScreen(
+                                section = section,
+                                banner = config.banner,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
@@ -209,6 +691,7 @@ fun ThorTechnologyApp() {
 
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
+    val t = LocalThor.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -216,8 +699,8 @@ fun WelcomeScreen(onStart: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("THOR", color = ThorSilver, fontSize = 38.sp, fontWeight = FontWeight.Black)
-        Text("TECHNOLOGIC LABS", color = ThorBlue, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("THOR", color = t.text, fontSize = 38.sp, fontWeight = FontWeight.Black)
+        Text("TECHNOLOGIC LABS", color = t.primary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(32.dp))
         Text(
             "Inteligencia que transforma.",
@@ -226,11 +709,11 @@ fun WelcomeScreen(onStart: () -> Unit) {
             fontWeight = FontWeight.SemiBold
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Tu centro de control tecnológico", color = ThorSilver)
+        Text("Tu centro de control tecnológico", color = t.text)
         Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onStart,
-            colors = ButtonDefaults.buttonColors(containerColor = ThorBlue),
+            colors = ButtonDefaults.buttonColors(containerColor = t.primary),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("Iniciar plataforma")
@@ -242,39 +725,44 @@ fun WelcomeScreen(onStart: () -> Unit) {
 
 @Composable
 fun DemoBanner(text: String, compact: Boolean = false) {
+    val t = LocalThor.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ThorWarn.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+            .background(t.warn.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
             .padding(if (compact) 8.dp else 12.dp)
     ) {
-        Text(text, color = ThorWarn, fontSize = if (compact) 11.sp else 12.sp)
+        Text(text, color = t.warn, fontSize = if (compact) 11.sp else 12.sp)
     }
 }
 
 @Composable
-fun KpiCard(label: String, value: String, modifier: Modifier = Modifier) {
+fun KpiCard(kpi: Kpi, modifier: Modifier = Modifier) {
+    val t = LocalThor.current
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        colors = CardDefaults.cardColors(containerColor = t.card),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(label, color = ThorMuted, fontSize = 12.sp)
+            Text(kpi.label, color = t.muted, fontSize = 12.sp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(value, color = ThorCyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("demo", color = ThorWarn, fontSize = 10.sp)
+            Text(kpi.value, color = t.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (kpi.demo) {
+                Text("demo", color = t.warn, fontSize = 10.sp)
+            }
         }
     }
 }
 
 @Composable
 fun ModuleButton(section: Section, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalThor.current
     Card(
         modifier = modifier
             .aspectRatio(1f)
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        colors = CardDefaults.cardColors(containerColor = t.card),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
@@ -287,12 +775,12 @@ fun ModuleButton(section: Section, onClick: () -> Unit, modifier: Modifier = Mod
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .background(ThorBlue.copy(alpha = 0.25f), CircleShape),
+                    .background(t.primary.copy(alpha = 0.25f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     section.tag,
-                    color = ThorCyan,
+                    color = t.accent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -310,21 +798,22 @@ fun ModuleButton(section: Section, onClick: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-private val demoMonths = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul")
-private val demoSales = listOf(4, 6, 5, 8, 12, 7, 9)
-
 @Composable
-fun SalesChartCard() {
-    val maxValue = demoSales.max().toFloat()
-    val peakIndex = demoSales.indexOf(demoSales.max())
+fun SalesChartCard(chart: ChartData) {
+    val t = LocalThor.current
+    val maxValue = (chart.values.maxOrNull() ?: 1).coerceAtLeast(1).toFloat()
+    val peakValue = chart.values.maxOrNull() ?: 0
+    val peakIndex = chart.values.indexOf(peakValue)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        colors = CardDefaults.cardColors(containerColor = t.card),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text("Ventas por mes", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text("Gráfica de ejemplo (demo)", color = ThorWarn, fontSize = 11.sp)
+            Text(chart.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+            if (chart.demo) {
+                Text("Gráfica de ejemplo (demo)", color = t.warn, fontSize = 11.sp)
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier
@@ -333,7 +822,7 @@ fun SalesChartCard() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                demoSales.forEachIndexed { index, value ->
+                chart.values.forEachIndexed { index, value ->
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -344,9 +833,9 @@ fun SalesChartCard() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height((value / maxValue * 110f).dp)
+                                .height((value.coerceAtLeast(0) / maxValue * 110f).dp)
                                 .background(
-                                    if (index == peakIndex) ThorCyan else ThorBlue.copy(alpha = 0.55f),
+                                    if (index == peakIndex) t.accent else t.primary.copy(alpha = 0.55f),
                                     RoundedCornerShape(
                                         topStart = 6.dp,
                                         topEnd = 6.dp,
@@ -356,7 +845,11 @@ fun SalesChartCard() {
                                 )
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(demoMonths[index], color = ThorMuted, fontSize = 10.sp)
+                        Text(
+                            chart.labels.getOrElse(index) { "" },
+                            color = t.muted,
+                            fontSize = 10.sp
+                        )
                     }
                 }
             }
@@ -365,56 +858,65 @@ fun SalesChartCard() {
 }
 
 @Composable
-fun StatusCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ThorCard),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text("Estado de la plataforma", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(10.dp))
-            StatusRow("Aplicación Android", "Activa", ThorCyan)
-            StatusRow("Servidor / backend", "No conectado", ThorWarn)
-            StatusRow("Agentes de IA", "No conectados", ThorWarn)
-            StatusRow("Datos de negocio", "Demo", ThorWarn)
-        }
-    }
-}
-
-@Composable
-fun StatusRow(label: String, value: String, valueColor: Color) {
+fun InfoRow(label: String, value: String, valueColor: Color) {
+    val t = LocalThor.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = ThorMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = t.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-fun RecentActivityCard() {
+fun StatusCard(config: ThorConfig, source: String, lastCheck: String) {
+    val t = LocalThor.current
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = ThorCard),
+        colors = CardDefaults.cardColors(containerColor = t.card),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text("Actividad reciente", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text("Ejemplos (demo)", color = ThorWarn, fontSize = 11.sp)
-            Spacer(modifier = Modifier.height(8.dp))
-            StatusRow("Venta registrada (ejemplo)", "Hoy", ThorSilver)
-            StatusRow("Cliente agregado (ejemplo)", "Ayer", ThorSilver)
-            StatusRow("Pedido entregado (ejemplo)", "Ayer", ThorSilver)
+            Text("Estado de la plataforma", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(10.dp))
+            InfoRow("Aplicación Android", "Activa", t.accent)
+            InfoRow("Servidor / backend", "No conectado", t.warn)
+            InfoRow("Agentes de IA", "No conectados", t.warn)
+            InfoRow("Configuración en uso", source, t.accent)
+            InfoRow("Versión de configuración", config.version.toString(), t.text)
+            InfoRow("Última consulta", lastCheck, t.text)
         }
     }
 }
 
 @Composable
-fun DashboardScreen(navController: NavHostController) {
+fun RecentActivityCard(items: List<ActivityItem>) {
+    val t = LocalThor.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = t.card),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text("Actividad reciente", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(8.dp))
+            items.forEach { InfoRow(it.title, it.time, t.text) }
+        }
+    }
+}
+
+@Composable
+fun DashboardScreen(
+    navController: NavHostController,
+    config: ThorConfig,
+    source: String,
+    lastCheck: String,
+    onRefresh: () -> Unit
+) {
+    val t = LocalThor.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -422,42 +924,42 @@ fun DashboardScreen(navController: NavHostController) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column {
-            Text("THOR", color = ThorSilver, fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text(
-                "Resumen empresarial",
-                color = ThorBlue,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("THOR", color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                Text(
+                    "Resumen empresarial",
+                    color = t.primary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            TextButton(onClick = onRefresh) {
+                Text("Actualizar", color = t.accent)
+            }
         }
-        DemoBanner(
-            text = "DATOS DEMOSTRATIVOS: información de ejemplo. " +
-                "Aún no hay backend ni integraciones conectadas.",
-            compact = true
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            KpiCard("Ventas", "$ 12,450", Modifier.weight(1f))
-            KpiCard("Gastos", "$ 7,320", Modifier.weight(1f))
+        if (config.banner.isNotEmpty()) {
+            DemoBanner(text = config.banner, compact = true)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            KpiCard("Ganancias", "$ 5,130", Modifier.weight(1f))
-            KpiCard("Pedidos", "18", Modifier.weight(1f))
+        config.kpis.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { KpiCard(it, Modifier.weight(1f)) }
+                if (pair.size < 2) Spacer(modifier = Modifier.weight(1f))
+            }
         }
-        SalesChartCard()
+        if (config.chart.values.isNotEmpty()) {
+            SalesChartCard(config.chart)
+        }
         Text(
             "Módulos",
-            color = ThorSilver,
+            color = t.text,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold
         )
-        sections.chunked(3).forEach { rowItems ->
+        config.modules.filter { it.enabled }.chunked(3).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -474,35 +976,37 @@ fun DashboardScreen(navController: NavHostController) {
                 }
             }
         }
-        StatusCard()
-        RecentActivityCard()
+        StatusCard(config, source, lastCheck)
+        if (config.activity.isNotEmpty()) {
+            RecentActivityCard(config.activity)
+        }
         Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
 @Composable
-fun SectionScreen(section: Section, onBack: () -> Unit) {
+fun SectionScreen(section: Section, banner: String, onBack: () -> Unit) {
+    val t = LocalThor.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("< Volver al panel", color = ThorCyan)
+            Text("< Volver al panel", color = t.accent)
         }
-        Text(section.title, color = ThorSilver, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Text(section.subtitle, color = ThorMuted, fontSize = 13.sp)
+        Text(section.title, color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Black)
+        Text(section.subtitle, color = t.muted, fontSize = 13.sp)
         Spacer(modifier = Modifier.height(10.dp))
-        DemoBanner(
-            text = "DATOS DEMOSTRATIVOS: la información mostrada es de ejemplo. " +
-                "Aún no hay backend ni integraciones conectadas."
-        )
-        Spacer(modifier = Modifier.height(10.dp))
+        if (banner.isNotEmpty()) {
+            DemoBanner(text = banner)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(section.rows) { row ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = ThorCard),
+                    colors = CardDefaults.cardColors(containerColor = t.card),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Row(
@@ -511,9 +1015,9 @@ fun SectionScreen(section: Section, onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(row.title, color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text(row.detail, color = ThorMuted, fontSize = 12.sp)
+                            Text(row.detail, color = t.muted, fontSize = 12.sp)
                         }
-                        Text(row.value, color = ThorCyan, fontWeight = FontWeight.Bold)
+                        Text(row.value, color = t.accent, fontWeight = FontWeight.Bold)
                     }
                 }
             }
