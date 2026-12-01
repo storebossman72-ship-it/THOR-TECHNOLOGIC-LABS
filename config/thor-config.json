@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "banner": "DATOS DEMOSTRATIVOS: información de ejemplo. Aún no hay backend ni integraciones conectadas.",
+  "theme": {
+    "background": "#080D18",
+    "card": "#111A2E",
+    "primary": "#168BFF",
+    "accent": "#22D3EE",
+    "text": "#E4EAF2",
+    "muted": "#8A97AD",
+    "warn": "#FFB020"
+  },
+  "kpis": [
+    {
+      "label": "Ventas",
+      "value": "$ 12,450",
+      "demo": true
+    },
+    {
+      "label": "Gastos",
+      "value": "$ 7,320",
+      "demo": true
+    },
+    {
+      "label": "Ganancias",
+      "value": "$ 5,130",
+      "demo": true
+    },
+    {
+      "label": "Pedidos",
+      "value": "18",
+      "demo": true
+    }
+  ],
+  "chart": {
+    "title": "Ventas por mes",
+    "demo": true,
+    "labels": [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul"
+    ],
+    "values": [
+      4,
+      6,
+      5,
+      8,
+      12,
+      7,
+      9
+    ]
+  },
+  "modules": [
+    {
+      "id": "ventas",
+      "title": "Ventas",
+      "short": "Ventas",
+      "tag": "VE",
+      "subtitle": "Ingresos por ventas",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Venta de ejemplo A",
+          "detail": "Cliente demo 1",
+          "value": "$ 1,200"
+        },
+        {
+          "title": "Venta de ejemplo B",
+          "detail": "Cliente demo 2",
+          "value": "$ 860"
+        },
+        {
+          "title": "Venta de ejemplo C",
+          "detail": "Cliente demo 3",
+          "value": "$ 450"
+        }
+      ]
+    },
+    {
+      "id": "gastos",
+      "title": "Gastos",
+      "short": "Gastos",
+      "tag": "GA",
+      "subtitle": "Egresos del negocio",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Gasto de ejemplo: servicios",
+          "detail": "Mensual",
+          "value": "$ 320"
+        },
+        {
+          "title": "Gasto de ejemplo: publicidad",
+          "detail": "Mensual",
+          "value": "$ 500"
+        },
+        {
+          "title": "Gasto de ejemplo: materiales",
+          "detail": "Semanal",
+          "value": "$ 210"
+        }
+      ]
+    },
+    {
+      "id": "ganancias",
+      "title": "Ganancias",
+      "short": "Ganancias",
+      "tag": "GN",
+      "subtitle": "Ventas menos gastos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Ventas (demo)",
+          "detail": "Periodo de ejemplo",
+          "value": "$ 12,450"
+        },
+        {
+          "title": "Gastos (demo)",
+          "detail": "Periodo de ejemplo",
+          "value": "$ 7,320"
+        },
+        {
+          "title": "Ganancia (demo)",
+          "detail": "Ventas - Gastos",
+          "value": "$ 5,130"
+        }
+      ]
+    },
+    {
+      "id": "pedidos",
+      "title": "Pedidos",
+      "short": "Pedidos",
+      "tag": "PE",
+      "subtitle": "Seguimiento de pedidos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Pedido demo #001",
+          "detail": "Pendiente",
+          "value": "$ 300"
+        },
+        {
+          "title": "Pedido demo #002",
+          "detail": "En proceso",
+          "value": "$ 150"
+        },
+        {
+          "title": "Pedido demo #003",
+          "detail": "Entregado",
+          "value": "$ 90"
+        }
+      ]
+    },
+    {
+      "id": "inventario",
+      "title": "Inventario",
+      "short": "Inventario",
+      "tag": "IN",
+      "subtitle": "Existencias",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Producto demo A",
+          "detail": "Stock de ejemplo",
+          "value": "25 uds"
+        },
+        {
+          "title": "Producto demo B",
+          "detail": "Stock de ejemplo",
+          "value": "4 uds"
+        },
+        {
+          "title": "Producto demo C",
+          "detail": "Stock de ejemplo",
+          "value": "0 uds"
+        }
+      ]
+    },
+    {
+      "id": "clientes",
+      "title": "Clientes",
+      "short": "Clientes",
+      "tag": "CL",
+      "subtitle": "Cartera de clientes",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Cliente demo 1",
+          "detail": "Registro de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Cliente demo 2",
+          "detail": "Registro de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Cliente demo 3",
+          "detail": "Registro de ejemplo",
+          "value": "Inactivo"
+        }
+      ]
+    },
+    {
+      "id": "empleados",
+      "title": "Empleados",
+      "short": "Empleados",
+      "tag": "EM",
+      "subtitle": "Equipo de trabajo",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Empleado demo 1",
+          "detail": "Rol de ejemplo",
+          "value": "Activo"
+        },
+        {
+          "title": "Empleado demo 2",
+          "detail": "Rol de ejemplo",
+          "value": "Activo"
+        }
+      ]
+    },
+    {
+      "id": "agentes",
+      "title": "Agentes de IA",
+      "short": "Agentes IA",
+      "tag": "IA",
+      "subtitle": "Agentes especializados",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Agente administrador",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente de ventas",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente financiero",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        },
+        {
+          "title": "Agente de marketing",
+          "detail": "Sin conexión a un modelo de IA",
+          "value": "No conectado"
+        }
+      ]
+    },
+    {
+      "id": "automatizaciones",
+      "title": "Automatizaciones",
+      "short": "Automatiz.",
+      "tag": "AU",
+      "subtitle": "Flujos automáticos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Recordatorio de cobro",
+          "detail": "Plantilla de ejemplo",
+          "value": "No activa"
+        },
+        {
+          "title": "Aviso de stock bajo",
+          "detail": "Plantilla de ejemplo",
+          "value": "No activa"
+        }
+      ]
+    },
+    {
+      "id": "alertas",
+      "title": "Notificaciones y alertas",
+      "short": "Alertas",
+      "tag": "AL",
+      "subtitle": "Avisos importantes",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Alerta demo: stock bajo",
+          "detail": "Ejemplo",
+          "value": "Aviso"
+        },
+        {
+          "title": "Alerta demo: pedido pendiente",
+          "detail": "Ejemplo",
+          "value": "Aviso"
+        }
+      ]
+    },
+    {
+      "id": "actividad",
+      "title": "Actividad reciente",
+      "short": "Actividad",
+      "tag": "AC",
+      "subtitle": "Últimos movimientos",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Actividad demo: venta registrada",
+          "detail": "Ejemplo",
+          "value": "Hoy"
+        },
+        {
+          "title": "Actividad demo: cliente agregado",
+          "detail": "Ejemplo",
+          "value": "Ayer"
+        }
+      ]
+    },
+    {
+      "id": "configuracion",
+      "title": "Configuración",
+      "short": "Ajustes",
+      "tag": "AJ",
+      "subtitle": "Ajustes de la plataforma",
+      "enabled": true,
+      "rows": [
+        {
+          "title": "Versión de la app",
+          "detail": "THOR TECHNOLOGIC LABS",
+          "value": "1.0"
+        },
+        {
+          "title": "Servidor / backend",
+          "detail": "Aún no existe",
+          "value": "No conectado"
+        },
+        {
+          "title": "Cuenta y empresa",
+          "detail": "Aún no existe",
+          "value": "Pendiente"
+        }
+      ]
+    }
+  ],
+  "activity": [
+    {
+      "title": "Venta registrada (ejemplo)",
+      "time": "Hoy"
+    },
+    {
+      "title": "Cliente agregado (ejemplo)",
+      "time": "Ayer"
+    },
+    {
+      "title": "Pedido entregado (ejemplo)",
+      "time": "Ayer"
+    }
+  ]
+}
